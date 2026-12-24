@@ -42,6 +42,7 @@
     <div class="flex-row">
       <button class="sec" onclick="openSettings()">⚙️ ตั้งค่า OBS / Scene</button>
       <button onclick="addCamera()">+ เพิ่มกล้อง</button>
+      <button class="danger" onclick="removeCamera()">- ลบกล้อง</button>
     </div>
   </div>
   <div class="box">
@@ -146,6 +147,7 @@
 
     window.setCamState = (id, state) => update(ref(db, `tally/cameras/${id}`), { state: (camData[id]?.state === state) ? 'STANDBY' : state });
     window.addCamera = () => { camCount++; localStorage.setItem('tally_camCount', camCount); if (!sceneMap[camCount]) sceneMap[camCount] = `CAM ${camCount}`; renderCameras(); };
+    window.removeCamera = () => { if (camCount > 1) { camCount--; localStorage.setItem('tally_camCount', camCount); renderCameras(); } };
     window.setGlobalStatus = (status) => update(ref(db, 'tally'), { globalStatus: status });
     window.sendGlobalMsg = () => update(ref(db, 'tally'), { globalMsg: document.getElementById('globalMsgInput').value });
     window.clearGlobalMsg = () => { document.getElementById('globalMsgInput').value = ''; update(ref(db, 'tally'), { globalMsg: '' }); };
