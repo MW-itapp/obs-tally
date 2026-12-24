@@ -2,30 +2,49 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>Tally Camera</title>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; }
-    body { margin: 0; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; background: #27272a; color: white; transition: background 0.2s; padding: 20px; text-align: center; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden; background: #27272a; color: white; transition: background 0.2s; }
+    body {
+      display: flex; flex-direction: column; justify-content: space-between; text-align: center;
+      padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    }
     body.PGM { background: #dc2626; }
     body.PVW { background: #16a34a; }
     body.SPECIAL { background: #d97706; }
-    .top-bar { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-    .msg-banner { background: rgba(0,0,0,0.6); padding: 12px 20px; border-radius: 10px; font-size: 20px; font-weight: bold; color: #fde047; width: 100%; border: 2px solid #fde047; }
-    .center-display { margin: auto 0; }
-    .cam-title { font-size: 16vw; font-weight: 900; line-height: 1; margin: 0; }
-    .cam-status { font-size: 7vw; font-weight: bold; margin-top: 10px; letter-spacing: 2px; opacity: 0.9; }
-    .reply-section { background: rgba(0,0,0,0.4); padding: 15px; border-radius: 12px; }
-    .reply-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
-    button { border: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: bold; color: white; background: rgba(255,255,255,0.2); cursor: pointer; }
-    button:active { background: rgba(255,255,255,0.4); }
+    .top-bar { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+    .top-controls { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+    .badge-info { font-size: 12px; font-weight: bold; opacity: 0.8; background: rgba(0,0,0,0.25); padding: 4px 10px; border-radius: 20px; }
+    .fs-btn { padding: 5px 12px; font-size: 12px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.25); border-radius: 20px; }
+    .msg-banner { background: rgba(0,0,0,0.65); padding: 10px 14px; border-radius: 10px; font-size: 18px; font-weight: bold; color: #fde047; width: 100%; border: 2px solid #fde047; }
+    .center-display { margin: auto 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .cam-title { font-size: clamp(54px, 18vw, 120px); font-weight: 900; line-height: 1; margin: 0; letter-spacing: -1px; }
+    .cam-status { font-size: clamp(24px, 7vw, 48px); font-weight: 800; margin-top: 8px; letter-spacing: 3px; opacity: 0.95; }
+    .reply-section { background: rgba(0,0,0,0.42); padding: 12px; border-radius: 14px; width: 100%; backdrop-filter: blur(4px); }
+    .reply-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 8px; opacity: 0.9; }
+    .reply-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 8px; }
+    button { border: none; border-radius: 8px; padding: 11px 8px; font-size: 14px; font-weight: bold; color: white; background: rgba(255,255,255,0.2); cursor: pointer; }
+    button:active { background: rgba(255,255,255,0.4); transform: scale(0.98); }
+    .edit-btn { padding: 4px 10px; font-size: 11px; background: rgba(255,255,255,0.18); border-radius: 6px; }
     .custom-reply { display: flex; gap: 6px; }
-    input { flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 15px; }
-    .sent-toast { font-size: 13px; color: #a7f3d0; margin-top: 6px; height: 18px; }
+    input { flex: 1; padding: 9px 12px; border-radius: 8px; border: none; font-size: 14px; outline: none; }
+    .sent-toast { font-size: 12px; color: #a7f3d0; margin-top: 5px; height: 16px; font-weight: bold; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 99; padding: 16px; align-items: center; justify-content: center; }
+    .modal-box { background: #18181b; border: 1px solid #3f3f46; padding: 18px; border-radius: 14px; width: 100%; max-width: 360px; text-align: left; }
+    .modal-box input { width: 100%; margin-bottom: 8px; background: #27272a; color: white; border: 1px solid #52525b; }
   </style>
 </head>
 <body>
   <div class="top-bar">
+    <div class="top-controls">
+      <span class="badge-info" id="wakeStatus">💡 แตะจอเพื่อกันจอดับ</span>
+      <button class="fs-btn" onclick="toggleFullscreen()">⛶ เต็มจอ</button>
+    </div>
     <div id="globalMsgBox" class="msg-banner" style="display:none;"></div>
     <div id="camMsgBox" class="msg-banner" style="display:none; border-color:white; color:white;"></div>
   </div>
@@ -34,18 +53,31 @@
     <div id="camStatus" class="cam-status">STANDBY</div>
   </div>
   <div class="reply-section">
-    <div style="font-size:12px; margin-bottom:8px; opacity:0.8;">แตะเพื่อตอบกลับผู้กำกับเวที:</div>
-    <div class="reply-grid">
-      <button onclick="sendReply('ได้รับทราบ')">👍 ได้รับทราบ</button>
-      <button onclick="sendReply('เรียบร้อยครับ')">✅ เรียบร้อยครับ</button>
-      <button onclick="sendReply('ขอเข้าห้องน้ำ')">🚻 ขอเข้าห้องน้ำ</button>
-      <button onclick="sendReply('แบตใกล้หมด')">🔋 แบตใกล้หมด</button>
+    <div class="reply-header">
+      <span>แตะเพื่อตอบกลับผู้กำกับเวที:</span>
+      <button class="edit-btn" onclick="openEditModal()">⚙️ แก้ไขปุ่ม</button>
     </div>
+    <div id="replyGrid" class="reply-grid"></div>
     <div class="custom-reply">
       <input type="text" id="customReplyInput" placeholder="พิมพ์ข้อความตอบกลับ...">
-      <button style="background:#3b82f6;" onclick="sendCustomReply()">ส่ง</button>
+      <button style="background:#3b82f6; padding: 9px 16px;" onclick="sendCustomReply()">ส่ง</button>
     </div>
     <div id="sentToast" class="sent-toast"></div>
+  </div>
+  <div id="editModal" class="modal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 10px 0; font-size:16px;">ปรับแต่งปุ่มตอบกลับด่วน (สูงสุด 6 ปุ่ม)</h3>
+      <input type="text" id="btnEdit_0" placeholder="ข้อความปุ่มที่ 1">
+      <input type="text" id="btnEdit_1" placeholder="ข้อความปุ่มที่ 2">
+      <input type="text" id="btnEdit_2" placeholder="ข้อความปุ่มที่ 3">
+      <input type="text" id="btnEdit_3" placeholder="ข้อความปุ่มที่ 4">
+      <input type="text" id="btnEdit_4" placeholder="ข้อความปุ่มที่ 5 (เว้นว่างได้)">
+      <input type="text" id="btnEdit_5" placeholder="ข้อความปุ่มที่ 6 (เว้นว่างได้)">
+      <div style="display:flex; gap:8px; margin-top:6px;">
+        <button style="flex:1; background:#16a34a;" onclick="saveQuickReplies()">บันทึก</button>
+        <button style="flex:1; background:#52525b;" onclick="closeEditModal()">ยกเลิก</button>
+      </div>
+    </div>
   </div>
   <script type="module">
     const { initializeApp } = await import(atob('aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC43LjEvZmlyZWJhc2UtYXBwLmpz'));
@@ -66,10 +98,52 @@
     const camId = params.get('cam') || '1';
     document.getElementById('camTitle').innerText = `CAM ${camId}`;
 
+    const defaultReplies = ['👍 ได้รับทราบ', '✅ เรียบร้อยครับ', '🚻 ขอเข้าห้องน้ำ', '🔋 แบตใกล้หมด', '', ''];
+    let quickReplies = JSON.parse(localStorage.getItem('tally_quickReplies_v2')) || defaultReplies;
+
+    function renderQuickReplies() {
+      const grid = document.getElementById('replyGrid');
+      grid.innerHTML = '';
+      quickReplies.forEach((text) => {
+        if (text && text.trim()) {
+          const btn = document.createElement('button');
+          btn.innerText = text;
+          btn.onclick = () => sendReply(text);
+          grid.appendChild(btn);
+        }
+      });
+    }
+    renderQuickReplies();
+
+    window.openEditModal = () => {
+      for (let i = 0; i < 6; i++) document.getElementById(`btnEdit_${i}`).value = quickReplies[i] || '';
+      document.getElementById('editModal').style.display = 'flex';
+    };
+    window.closeEditModal = () => document.getElementById('editModal').style.display = 'none';
+    window.saveQuickReplies = () => {
+      const updated = [];
+      for (let i = 0; i < 6; i++) updated.push(document.getElementById(`btnEdit_${i}`).value.trim());
+      quickReplies = updated;
+      localStorage.setItem('tally_quickReplies_v2', JSON.stringify(quickReplies));
+      renderQuickReplies();
+      closeEditModal();
+    };
+
     async function requestWakeLock() {
-      try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+      try {
+        if ('wakeLock' in navigator) {
+          await navigator.wakeLock.request('screen');
+          document.getElementById('wakeStatus').innerText = '🔒 กันจอดับทำงานอยู่';
+        }
+      } catch (e) {}
     }
     document.addEventListener('click', requestWakeLock, { once: true });
+
+    window.toggleFullscreen = () => {
+      requestWakeLock();
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    };
 
     onValue(ref(db, 'tally'), (snapshot) => {
       const data = snapshot.val() || {};
