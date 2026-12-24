@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OBS Tally Control Dock</title>
+  <style>
+    :root { --bg: #18181b; --card: #27272a; --text: #f4f4f5; --pgm: #dc2626; --pvw: #16a34a; --std: #3f3f46; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 10px; font-size: 13px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 5px; flex-wrap: wrap; }
+    .status-badge { padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 11px; background: #52525b; }
+    .status-badge.connected { background: var(--pvw); }
+    button { cursor: pointer; border: none; border-radius: 4px; padding: 6px 10px; color: white; font-weight: bold; background: #3b82f6; font-size: 12px; }
+    button:hover { opacity: 0.9; }
+    button.sec { background: #52525b; }
+    button.danger { background: var(--pgm); }
+    button.success { background: var(--pvw); }
+    input { background: #18181b; border: 1px solid #52525b; color: white; padding: 6px 8px; border-radius: 4px; font-size: 12px; width: 100%; }
+    .box { background: var(--card); padding: 10px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #3f3f46; }
+    .box-title { font-weight: bold; margin-bottom: 8px; color: #a1a1aa; font-size: 11px; text-transform: uppercase; display: flex; justify-content: space-between; }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 8px; }
+    .flex-row { display: flex; gap: 5px; }
+    .cam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+    .cam-card { background: var(--card); border-radius: 6px; padding: 10px; border-left: 5px solid var(--std); transition: 0.2s; }
+    .cam-card.PGM { border-left-color: var(--pgm); background: #2c1618; }
+    .cam-card.PVW { border-left-color: var(--pvw); background: #14261c; }
+    .cam-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .cam-name { font-size: 15px; font-weight: bold; }
+    .cam-state { font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 3px; background: var(--std); }
+    .PGM .cam-state { background: var(--pgm); }
+    .PVW .cam-state { background: var(--pvw); }
+    .reply-box { background: #064e3b; border: 1px solid #10b981; color: #a7f3d0; padding: 6px; border-radius: 4px; margin: 6px 0; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 99; padding: 15px; overflow-y: auto; }
+    .modal-content { background: var(--card); max-width: 400px; margin: 20px auto; padding: 15px; border-radius: 8px; }
+    #qrcode { background: white; padding: 10px; display: inline-block; border-radius: 6px; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span id="obsStatus" class="status-badge">OBS: ยังไม่เชื่อมต่อ</span>
+    <div class="flex-row">
+      <button class="sec" onclick="openSettings()">⚙️ ตั้งค่า OBS / Scene</button>
+      <button onclick="addCamera()">+ เพิ่มกล้อง</button>
+    </div>
+  </div>
+  <div class="box">
+    <div class="box-title">
+      <span>สถานะด่วน & ข้อความประกาศ (ทุกเครื่อง)</span>
+      <span id="currentGlobalStatus" style="color:#fbbf24;">โหมดปกติ</span>
+    </div>
+    <div class="quick-grid">
+      <button style="background:#d97706;" onclick="setGlobalStatus('งานกำลังจะเริ่ม')">งานกำลังจะเริ่ม</button>
+      <button style="background:#0284c7;" onclick="setGlobalStatus('พักเบรค')">พักเบรค</button>
+      <button style="background:#7c3aed;" onclick="setGlobalStatus('งานจบแล้ว')">งานจบแล้ว</button>
+      <button class="success" onclick="setGlobalStatus('')">กลับโหมด Tally ปกติ</button>
+    </div>
+    <div class="flex-row">
+      <input type="text" id="globalMsgInput" placeholder="พิมพ์ข้อความประกาศถึงทุกเครื่อง...">
+      <button onclick="sendGlobalMsg()">ส่ง</button>
+      <button class="sec" onclick="clearGlobalMsg()">ล้าง</button>
+    </div>
+  </div>
+  <div id="camContainer" class="cam-grid"></div>
+  <div id="settingsModal" class="modal">
+    <div class="modal-content">
+      <h3 style="margin-top:0;">ตั้งค่าเชื่อมต่อ OBS & จับคู่ Scene</h3>
+      <div style="margin-bottom:8px;"><label>OBS WebSocket URL:</label><input type="text" id="obsUrl" value="ws://127.0.0.1:4455"></div>
+      <div style="margin-bottom:10px;"><label>OBS Password (ถ้ามี):</label><input type="password" id="obsPass" placeholder="เว้นว่างไว้ถ้าไม่ได้ตั้งรหัส"></div>
+      <button class="success" style="width:100%; margin-bottom:15px;" onclick="connectOBS()">บันทึก & เชื่อมต่อ OBS</button>
+      <div class="box-title">จับคู่ชื่อ Scene ใน OBS กับกล้อง</div>
+      <div id="sceneMappingList"></div>
+      <div class="flex-row" style="margin-top:15px;">
+        <button style="flex:1;" onclick="saveMappings()">บันทึกการจับคู่</button>
+        <button class="sec" onclick="closeModal('settingsModal')">ปิด</button>
+      </div>
+    </div>
+  </div>
+  <div id="qrModal" class="modal">
+    <div class="modal-content" style="text-align:center;">
+      <h3 id="qrTitle" style="margin-top:0;">สแกนเพื่อเปิดหน้าจอกล้อง</h3>
+      <div id="qrcode"></div>
+      <div style="margin-bottom:10px;"><input type="text" id="qrUrlText" readonly onclick="this.select()"></div>
+      <button class="sec" style="width:100%;" onclick="closeModal('qrModal')">ปิดหน้าต่าง</button>
+    </div>
+  </div>
+  <script type="module">
+    function loadScript(src) {
+      return new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = resolve;
+        document.head.appendChild(s);
+      });
+    }
+
+    const p = 'https:/' + '/';
+    await loadScript(p + 'cdn.jsdelivr.net/npm/obs-websocket-js@5.0.6/dist/obs-ws.min.js');
+    await loadScript(p + 'https://cloudflare.com');
+
+    const fb = p + 'https://gstatic.com';
+    const { initializeApp } = await import(fb + 'firebase-app.js');
+    const { getDatabase, ref, update, onValue } = await import(fb + 'firebase-database.js');
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAe7rWXWJ_g5wpE7hTz-O3fwiZb6y4Ig_A",
+      authDomain: "https://firebaseapp.com",
+      databaseURL: p + "obs-tally-6bdc2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "obs-tally-6bdc2",
+      storageBucket: "obs-tally-6bdc2.firebasestorage.app",
+      messagingSenderId: "752106461077",
+      appId: "1:752106461077:web:ef357e042c05df8cdb489c",
+      measurementId: "G-WDLN3LZEJL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const obs = window.OBSWebSocket ? new window.OBSWebSocket() : null;
+
+    let camCount = parseInt(localStorage.getItem('tally_camCount')) || 4;
+    let sceneMap = JSON.parse(localStorage.getItem('tally_sceneMap')) || { 1: 'CAM 1', 2: 'CAM 2', 3: 'CAM 3', 4: 'CAM 4' };
+    let camData = {};
+
+    window.renderCameras = function() {
+      const container = document.getElementById('camContainer');
+      container.innerHTML = '';
+      for (let i = 1; i <= camCount; i++) {
+        const c = camData[i] || { state: 'STANDBY', msg: '', reply: '' };
+        const stateText = c.state === 'PGM' ? 'ON AIR (PGM)' : (c.state === 'PVW' ? 'PREVIEW (PVW)' : 'STANDBY');
+        container.innerHTML += `
+          <div class="cam-card ${c.state}">
+            <div class="cam-top">
+              <span class="cam-name">CAM ${i} <small style="color:#a1a1aa; font-weight:normal;">(${sceneMap[i] || '-'})</small></span>
+              <span class="cam-state">${stateText}</span>
+            </div>
+            <div class="quick-grid">
+              <button class="success" onclick="setCamState(${i}, 'PVW')">PVW</button>
+              <button class="danger" onclick="setCamState(${i}, 'PGM')">PGM</button>
+              <button class="sec" onclick="openCamWindow(${i})">เปิดจอ</button>
+              <button class="sec" onclick="showQR(${i})">QR Code</button>
+            </div>
+            ${c.reply ? `<div class="reply-box"><span>💬 ตอบกลับ: <b>${c.reply}</b></span><button class="sec" style="padding:2px 6px; font-size:10px;" onclick="clearReply(${i})">ปิด</button></div>` : ''}
+            ${c.msg ? `<div style="color:#fbbf24; font-size:11px; margin-bottom:4px;">ส่งถึงจอ: "${c.msg}"</div>` : ''}
+            <div class="flex-row">
+              <input type="text" id="msgInput_${i}" placeholder="ส่งข้อความถึง CAM ${i}...">
+              <button onclick="sendCamMsg(${i})">ส่ง</button>
+              <button class="sec" onclick="clearCamMsg(${i})">ล้าง</button>
+            </div>
+          </div>`;
+      }
+    };
+
+    renderCameras();
+
+    onValue(ref(db, 'tally'), (snapshot) => {
+      const data = snapshot.val() || {};
+      camData = data.cameras || {};
+      document.getElementById('currentGlobalStatus').innerText = data.globalStatus ? `กำลังแสดง: ${data.globalStatus}` : 'โหมดปกติ';
+      renderCameras();
+    });
+
+    window.setCamState = (id, state) => {
+      const nextState = (camData[id]?.state === state) ? 'STANDBY' : state;
+      update(ref(db, `tally/cameras/${id}`), { state: nextState });
+    };
+    window.addCamera = () => {
+      camCount++;
+      localStorage.setItem('tally_camCount', camCount);
+      if (!sceneMap[camCount]) sceneMap[camCount] = `CAM ${camCount}`;
+      renderCameras();
+    };
+    window.setGlobalStatus = (status) => update(ref(db, 'tally'), { globalStatus: status });
+    window.sendGlobalMsg = () => update(ref(db, 'tally'), { globalMsg: document.getElementById('globalMsgInput').value });
+    window.clearGlobalMsg = () => { document.getElementById('globalMsgInput').value = ''; update(ref(db, 'tally'), { globalMsg: '' }); };
+    window.sendCamMsg = (id) => update(ref(db, `tally/cameras/${id}`), { msg: document.getElementById(`msgInput_${id}`).value });
+    window.clearCamMsg = (id) => { document.getElementById(`msgInput_${id}`).value = ''; update(ref(db, `tally/cameras/${id}`), { msg: '' }); };
+    window.clearReply = (id) => update(ref(db, `tally/cameras/${id}`), { reply: '' });
+
+    window.connectOBS = async () => {
+      if (!obs) return alert('กำลังโหลดระบบ OBS กรุณาลองกดอีกครั้ง');
+      const url = document.getElementById('obsUrl').value;
+      const pass = document.getElementById('obsPass').value;
+      localStorage.setItem('tally_obsUrl', url);
+      localStorage.setItem('tally_obsPass', pass);
+      try {
+        await obs.disconnect().catch(()=>{});
+        await obs.connect(url, pass);
+        const badge = document.getElementById('obsStatus');
+        badge.innerText = 'OBS: เชื่อมต่อแล้ว';
+        badge.classList.add('connected');
+        const pgm = await obs.call('GetCurrentProgramScene');
+        const pvw = await obs.call('GetCurrentPreviewScene').catch(() => ({ currentPreviewSceneName: '' }));
+        syncOBSScenes(pgm.currentProgramSceneName, pvw.currentPreviewSceneName);
+      } catch (err) { alert('เชื่อมต่อ OBS ไม่สำเร็จ: ' + err.message); }
+    };
+
+    let currentPGM = '', currentPVW = '';
+    if (obs) {
+      obs.on('CurrentProgramSceneChanged', (d) => { currentPGM = d.sceneName; syncOBSScenes(currentPGM, currentPVW); });
+      obs.on('CurrentPreviewSceneChanged', (d) => { currentPVW = d.sceneName; syncOBSScenes(currentPGM, currentPVW); });
+    }
+
+    function syncOBSScenes(pgmScene, pvwScene) {
+      currentPGM = pgmScene; currentPVW = pvwScene;
+      const updates = {};
+      for (let i = 1; i <= camCount; i++) {
+        const mapped = (sceneMap[i] || '').trim();
+        updates[`tally/cameras/${i}/state`] = (mapped && mapped === pgmScene) ? 'PGM' : ((mapped && mapped === pvwScene) ? 'PVW' : 'STANDBY');
+      }
+      update(ref(db), updates);
+    }
+
+    window.openSettings = () => {
+      document.getElementById('obsUrl').value = localStorage.getItem('tally_obsUrl') || 'ws://127.0.0.1:4455';
+      document.getElementById('obsPass').value = localStorage.getItem('tally_obsPass') || '';
+      const list = document.getElementById('sceneMappingList');
+      list.innerHTML = '';
+      for (let i = 1; i <= camCount; i++) {
+        list.innerHTML += `<div class="flex-row" style="margin-bottom:6px; align-items:center;"><span style="width:70px;">CAM ${i}:</span><input type="text" id="mapInput_${i}" value="${sceneMap[i] || ''}" placeholder="ชื่อ Scene ใน OBS"></div>`;
+      }
+      document.getElementById('settingsModal').style.display = 'block';
+    };
+
+    window.saveMappings = () => {
+      for (let i = 1; i <= camCount; i++) sceneMap[i] = document.getElementById(`mapInput_${i}`).value;
+      localStorage.setItem('tally_sceneMap', JSON.stringify(sceneMap));
+      closeModal('settingsModal');
+      renderCameras();
+    };
+
+    window.getCamUrl = (id) => `${window.location.href.substring(0, window.location.href.lastIndexOf('/'))}/cam.html?cam=${id}`;
+    window.openCamWindow = (id) => window.open(getCamUrl(id), '_blank');
+    window.showQR = (id) => {
+      const url = getCamUrl(id);
+      document.getElementById('qrTitle').innerText = `QR Code สำหรับ CAM ${id}`;
+      document.getElementById('qrUrlText').value = url;
+      const qrDiv = document.getElementById('qrcode');
+      qrDiv.innerHTML = '';
+      new QRCode(qrDiv, { text: url, width: 200, height: 200 });
+      document.getElementById('qrModal').style.display = 'block';
+    };
+    window.closeModal = (id) => document.getElementById(id).style.display = 'none';
+    if (localStorage.getItem('tally_obsUrl')) setTimeout(connectOBS, 1000);
+  </script>
+</body>
+</html>

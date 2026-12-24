@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tally Camera</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; background: #27272a; color: white; transition: background 0.2s; padding: 20px; text-align: center; }
+    body.PGM { background: #dc2626; }
+    body.PVW { background: #16a34a; }
+    body.SPECIAL { background: #d97706; }
+    .top-bar { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .msg-banner { background: rgba(0,0,0,0.6); padding: 12px 20px; border-radius: 10px; font-size: 20px; font-weight: bold; color: #fde047; width: 100%; border: 2px solid #fde047; }
+    .center-display { margin: auto 0; }
+    .cam-title { font-size: 16vw; font-weight: 900; line-height: 1; margin: 0; }
+    .cam-status { font-size: 7vw; font-weight: bold; margin-top: 10px; letter-spacing: 2px; opacity: 0.9; }
+    .reply-section { background: rgba(0,0,0,0.4); padding: 15px; border-radius: 12px; }
+    .reply-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    button { border: none; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: bold; color: white; background: rgba(255,255,255,0.2); cursor: pointer; }
+    button:active { background: rgba(255,255,255,0.4); }
+    .custom-reply { display: flex; gap: 6px; }
+    input { flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 15px; }
+    .sent-toast { font-size: 13px; color: #a7f3d0; margin-top: 6px; height: 18px; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div id="globalMsgBox" class="msg-banner" style="display:none;"></div>
+    <div id="camMsgBox" class="msg-banner" style="display:none; border-color:white; color:white;"></div>
+  </div>
+
+  <div class="center-display">
+    <h1 id="camTitle" class="cam-title">CAM 1</h1>
+    <div id="camStatus" class="cam-status">STANDBY</div>
+  </div>
+
+  <div class="reply-section">
+    <div style="font-size:12px; margin-bottom:8px; opacity:0.8;">แตะเพื่อตอบกลับผู้กำกับเวที:</div>
+    <div class="reply-grid">
+      <button onclick="sendReply('ได้รับทราบ')">👍 ได้รับทราบ</button>
+      <button onclick="sendReply('เรียบร้อยครับ')">✅ เรียบร้อยครับ</button>
+      <button onclick="sendReply('ขอเข้าห้องน้ำ')">🚻 ขอเข้าห้องน้ำ</button>
+      <button onclick="sendReply('แบตใกล้หมด')">🔋 แบตใกล้หมด</button>
+    </div>
+    <div class="custom-reply">
+      <input type="text" id="customReplyInput" placeholder="พิมพ์ข้อความตอบกลับ...">
+      <button style="background:#3b82f6;" onclick="sendCustomReply()">ส่ง</button>
+    </div>
+    <div id="sentToast" class="sent-toast"></div>
+  </div>
+
+  <script type="module">
+    const p = 'https:/' + '/';
+    const fb = p + 'https://gstatic.com';
+    const { initializeApp } = await import(fb + 'firebase-app.js');
+    const { getDatabase, ref, update, onValue } = await import(fb + 'firebase-database.js');
+
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAe7rWXWJ_g5wpE7hTz-O3fwiZb6y4Ig_A",
+      authDomain: "obs-tally-6bdc2" + ".firebaseapp.com",
+      databaseURL: "https://" + "obs-tally-6bdc2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "obs-tally-6bdc2",
+      storageBucket: "obs-tally-6bdc2.firebasestorage.app",
+      messagingSenderId: "752106461077",
+      appId: "1:752106461077:web:ef357e042c05df8cdb489c",
+      measurementId: "G-WDLN3LZEJL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const params = new URLSearchParams(window.location.search);
+    const camId = params.get('cam') || '1';
+    document.getElementById('camTitle').innerText = `CAM ${camId}`;
+
+    async function requestWakeLock() {
+      try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+    document.addEventListener('click', requestWakeLock, { once: true });
+
+    onValue(ref(db, 'tally'), (snapshot) => {
+      const data = snapshot.val() || {};
+      const cam = (data.cameras && data.cameras[camId]) || { state: 'STANDBY', msg: '' };
+      const globalStatus = data.globalStatus || '';
+      const globalMsg = data.globalMsg || '';
+
+      const gBox = document.getElementById('globalMsgBox');
+      gBox.style.display = globalMsg ? 'block' : 'none';
+      gBox.innerText = `📢 ${globalMsg}`;
+
+      const cBox = document.getElementById('camMsgBox');
+      cBox.style.display = cam.msg ? 'block' : 'none';
+      cBox.innerText = `💬 ${cam.msg}`;
+
+      document.body.className = '';
+      if (globalStatus) {
+        document.body.classList.add('SPECIAL');
+        document.getElementById('camStatus').innerText = globalStatus;
+      } else {
+        document.body.classList.add(cam.state);
+        const text = cam.state === 'PGM' ? 'ON AIR' : (cam.state === 'PVW' ? 'PREVIEW' : 'STANDBY');
+        document.getElementById('camStatus').innerText = text;
+      }
+    });
+
+    window.sendReply = (text) => {
+      const time = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      update(ref(db, `tally/cameras/${camId}`), { reply: `${text} (${time})` });
+      const toast = document.getElementById('sentToast');
+      toast.innerText = `ส่ง "${text}" แล้ว`;
+      setTimeout(() => toast.innerText = '', 2500);
+    };
+
+    window.sendCustomReply = () => {
+      const input = document.getElementById('customReplyInput');
+      if (input.value.trim()) {
+        sendReply(input.value.trim());
+        input.value = '';
+      }
+    };
+  </script>
+</body>
+</html>
