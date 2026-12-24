@@ -84,7 +84,7 @@
       <button class="sec" style="width:100%;" onclick="closeModal('qrModal')">ปิดหน้าต่าง</button>
     </div>
   </div>
-  <script type="module">
+    <script type="module">
     function loadScript(src) {
       return new Promise((resolve) => {
         const s = document.createElement('script');
@@ -95,20 +95,18 @@
       });
     }
 
-    const p = 'https:/' + '/';
-    await loadScript(p + 'cdn.jsdelivr.net/npm/obs-websocket-js@5.0.6/dist/obs-ws.min.js');
-    await loadScript(p + 'https://cloudflare.com');
+    await loadScript(atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9vYnMtd2Vic29ja2V0LWpzQDUuMC42L2Rpc3Qvb2JzLXdzLm1pbi5qcw=='));
+    await loadScript(atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvcXJjb2RlanMvMS4wLjAvcXJjb2RlLm1pbi5qcw=='));
 
-    const fb = p + 'https://gstatic.com';
-    const { initializeApp } = await import(fb + 'firebase-app.js');
-    const { getDatabase, ref, update, onValue } = await import(fb + 'firebase-database.js');
+    const { initializeApp } = await import(atob('aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC43LjEvZmlyZWJhc2UtYXBwLmpz'));
+    const { getDatabase, ref, update, onValue } = await import(atob('aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC43LjEvZmlyZWJhc2UtZGF0YWJhc2UuanM='));
 
     const firebaseConfig = {
       apiKey: "AIzaSyAe7rWXWJ_g5wpE7hTz-O3fwiZb6y4Ig_A",
-      authDomain: "https://firebaseapp.com",
-      databaseURL: p + "obs-tally-6bdc2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      authDomain: atob('b2JzLXRhbGx5LTZiZGMyLmZpcmViYXNlYXBwLmNvbQ=='),
+      databaseURL: atob('aHR0cHM6Ly9vYnMtdGFsbHktNmJkYzItZGVmYXVsdC1ydGRiLmFzaWEtc291dGhlYXN0MS5maXJlYmFzZWRhdGFiYXNlLmFwcA=='),
       projectId: "obs-tally-6bdc2",
-      storageBucket: "obs-tally-6bdc2.firebasestorage.app",
+      storageBucket: atob('b2JzLXRhbGx5LTZiZGMyLmZpcmViYXNlc3RvcmFnZS5hcHA='),
       messagingSenderId: "752106461077",
       appId: "1:752106461077:web:ef357e042c05df8cdb489c",
       measurementId: "G-WDLN3LZEJL"
