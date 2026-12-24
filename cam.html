@@ -25,17 +25,14 @@
   </style>
 </head>
 <body>
-
   <div class="top-bar">
     <div id="globalMsgBox" class="msg-banner" style="display:none;"></div>
     <div id="camMsgBox" class="msg-banner" style="display:none; border-color:white; color:white;"></div>
   </div>
-
   <div class="center-display">
     <h1 id="camTitle" class="cam-title">CAM 1</h1>
     <div id="camStatus" class="cam-status">STANDBY</div>
   </div>
-
   <div class="reply-section">
     <div style="font-size:12px; margin-bottom:8px; opacity:0.8;">แตะเพื่อตอบกลับผู้กำกับเวที:</div>
     <div class="reply-grid">
@@ -50,26 +47,19 @@
     </div>
     <div id="sentToast" class="sent-toast"></div>
   </div>
-
   <script type="module">
-    const p = 'https:/' + '/';
-    const fb = p + 'https://gstatic.com';
-    const { initializeApp } = await import(fb + 'firebase-app.js');
-    const { getDatabase, ref, update, onValue } = await import(fb + 'firebase-database.js');
+    const { initializeApp } = await import(atob('aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC43LjEvZmlyZWJhc2UtYXBwLmpz'));
+    const { getDatabase, ref, update, onValue } = await import(atob('aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC43LjEvZmlyZWJhc2UtZGF0YWJhc2UuanM='));
 
-
-    const firebaseConfig = {
+    const app = initializeApp({
       apiKey: "AIzaSyAe7rWXWJ_g5wpE7hTz-O3fwiZb6y4Ig_A",
-      authDomain: "obs-tally-6bdc2" + ".firebaseapp.com",
-      databaseURL: "https://" + "obs-tally-6bdc2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      authDomain: atob('b2JzLXRhbGx5LTZiZGMyLmZpcmViYXNlYXBwLmNvbQ=='),
+      databaseURL: atob('aHR0cHM6Ly9vYnMtdGFsbHktNmJkYzItZGVmYXVsdC1ydGRiLmFzaWEtc291dGhlYXN0MS5maXJlYmFzZWRhdGFiYXNlLmFwcA=='),
       projectId: "obs-tally-6bdc2",
-      storageBucket: "obs-tally-6bdc2.firebasestorage.app",
+      storageBucket: atob('b2JzLXRhbGx5LTZiZGMyLmZpcmViYXNlc3RvcmFnZS5hcHA='),
       messagingSenderId: "752106461077",
-      appId: "1:752106461077:web:ef357e042c05df8cdb489c",
-      measurementId: "G-WDLN3LZEJL"
-    };
-
-    const app = initializeApp(firebaseConfig);
+      appId: "1:752106461077:web:ef357e042c05df8cdb489c"
+    });
     const db = getDatabase(app);
 
     const params = new URLSearchParams(window.location.search);
