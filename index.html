@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://cloudflare.com"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OBS Tally Control Dock</title>
@@ -87,37 +85,6 @@
     </div>
   </div>
     <script type="module">
-    function loadScript(src) {
-      return new Promise((resolve) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = resolve;
-        s.onerror = resolve;
-        document.head.appendChild(s);
-      });
-    }
-
-    await loadScript(atob('aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25wbS9vYnMtd2Vic29ja2V0LWpzQDUuMC42L2Rpc3Qvb2JzLXdzLm1pbi5qcw=='));
-    await loadScript(atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvcXJjb2RlanMvMS4wLjAvcXJjb2RlLm1pbi5qcw=='));
-
-    const { initializeApp } = await import(atob('aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC43LjEvZmlyZWJhc2UtYXBwLmpz'));
-    const { getDatabase, ref, update, onValue } = await import(atob('aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC43LjEvZmlyZWJhc2UtZGF0YWJhc2UuanM='));
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyAe7rWXWJ_g5wpE7hTz-O3fwiZb6y4Ig_A",
-      authDomain: atob('b2JzLXRhbGx5LTZiZGMyLmZpcmViYXNlYXBwLmNvbQ=='),
-      databaseURL: atob('aHR0cHM6Ly9vYnMtdGFsbHktNmJkYzItZGVmYXVsdC1ydGRiLmFzaWEtc291dGhlYXN0MS5maXJlYmFzZWRhdGFiYXNlLmFwcA=='),
-      projectId: "obs-tally-6bdc2",
-      storageBucket: atob('b2JzLXRhbGx5LTZiZGMyLmZpcmViYXNlc3RvcmFnZS5hcHA='),
-      messagingSenderId: "752106461077",
-      appId: "1:752106461077:web:ef357e042c05df8cdb489c",
-      measurementId: "G-WDLN3LZEJL"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const obs = new OBSWebSocket();
-
     let camCount = parseInt(localStorage.getItem('tally_camCount')) || 4;
     let sceneMap = JSON.parse(localStorage.getItem('tally_sceneMap')) || { 1: 'CAM 1', 2: 'CAM 2', 3: 'CAM 3', 4: 'CAM 4' };
     let camData = {};
@@ -150,26 +117,35 @@
           </div>`;
       }
     };
-
     renderCameras();
 
-    onValue(ref(db, 'tally'), (snapshot) => {
-      const data = snapshot.val() || {};
+    const qrScript = document.createElement('script');
+    qrScript.src = atob('aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvcXJjb2RlanMvMS4wLjAvcXJjb2RlLm1pbi5qcw==');
+    document.head.appendChild(qrScript);
+
+    const { initializeApp } = await import(atob('aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC43LjEvZmlyZWJhc2UtYXBwLmpz'));
+    const { getDatabase, ref, update, onValue } = await import(atob('aHR0cHM6Ly93d3cuZ3N0YXRpYy5jb20vZmlyZWJhc2Vqcy8xMC43LjEvZmlyZWJhc2UtZGF0YWJhc2UuanM='));
+
+    const app = initializeApp({
+      apiKey: "AIzaSyAe7rWXWJ_g5wpE7hTz-O3fwiZb6y4Ig_A",
+      authDomain: atob('b2JzLXRhbGx5LTZiZGMyLmZpcmViYXNlYXBwLmNvbQ=='),
+      databaseURL: atob('aHR0cHM6Ly9vYnMtdGFsbHktNmJkYzItZGVmYXVsdC1ydGRiLmFzaWEtc291dGhlYXN0MS5maXJlYmFzZWRhdGFiYXNlLmFwcA=='),
+      projectId: "obs-tally-6bdc2",
+      storageBucket: atob('b2JzLXRhbGx5LTZiZGMyLmZpcmViYXNlc3RvcmFnZS5hcHA='),
+      messagingSenderId: "752106461077",
+      appId: "1:752106461077:web:ef357e042c05df8cdb489c"
+    });
+    const db = getDatabase(app);
+
+    onValue(ref(db, 'tally'), (snap) => {
+      const data = snap.val() || {};
       camData = data.cameras || {};
       document.getElementById('currentGlobalStatus').innerText = data.globalStatus ? `กำลังแสดง: ${data.globalStatus}` : 'โหมดปกติ';
       renderCameras();
     });
 
-    window.setCamState = (id, state) => {
-      const nextState = (camData[id]?.state === state) ? 'STANDBY' : state;
-      update(ref(db, `tally/cameras/${id}`), { state: nextState });
-    };
-    window.addCamera = () => {
-      camCount++;
-      localStorage.setItem('tally_camCount', camCount);
-      if (!sceneMap[camCount]) sceneMap[camCount] = `CAM ${camCount}`;
-      renderCameras();
-    };
+    window.setCamState = (id, state) => update(ref(db, `tally/cameras/${id}`), { state: (camData[id]?.state === state) ? 'STANDBY' : state });
+    window.addCamera = () => { camCount++; localStorage.setItem('tally_camCount', camCount); if (!sceneMap[camCount]) sceneMap[camCount] = `CAM ${camCount}`; renderCameras(); };
     window.setGlobalStatus = (status) => update(ref(db, 'tally'), { globalStatus: status });
     window.sendGlobalMsg = () => update(ref(db, 'tally'), { globalMsg: document.getElementById('globalMsgInput').value });
     window.clearGlobalMsg = () => { document.getElementById('globalMsgInput').value = ''; update(ref(db, 'tally'), { globalMsg: '' }); };
@@ -177,36 +153,54 @@
     window.clearCamMsg = (id) => { document.getElementById(`msgInput_${id}`).value = ''; update(ref(db, `tally/cameras/${id}`), { msg: '' }); };
     window.clearReply = (id) => update(ref(db, `tally/cameras/${id}`), { reply: '' });
 
-    window.connectOBS = async () => {
-      if (!obs) return alert('กำลังโหลดระบบ OBS กรุณาลองกดอีกครั้ง');
+    // ระบบเชื่อมต่อ OBS WebSocket v5 แบบ Native (ไม่พึ่งไฟล์ภายนอก)
+    let ws = null, currentPGM = '', currentPVW = '';
+    async function sha256B64(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return btoa(String.fromCharCode(...new Uint8Array(buf)));
+    }
+
+    window.connectOBS = () => {
       const url = document.getElementById('obsUrl').value;
       const pass = document.getElementById('obsPass').value;
       localStorage.setItem('tally_obsUrl', url);
       localStorage.setItem('tally_obsPass', pass);
-      try {
-        await obs.disconnect().catch(()=>{});
-        await obs.connect(url, pass);
-        const badge = document.getElementById('obsStatus');
-        badge.innerText = 'OBS: เชื่อมต่อแล้ว';
-        badge.classList.add('connected');
-        const pgm = await obs.call('GetCurrentProgramScene');
-        const pvw = await obs.call('GetCurrentPreviewScene').catch(() => ({ currentPreviewSceneName: '' }));
-        syncOBSScenes(pgm.currentProgramSceneName, pvw.currentPreviewSceneName);
-      } catch (err) { alert('เชื่อมต่อ OBS ไม่สำเร็จ: ' + err.message); }
-    };
+      if (ws) { try { ws.close(); } catch(e){} }
 
-    let currentPGM = '', currentPVW = '';
-    if (obs) {
-      obs.on('CurrentProgramSceneChanged', (d) => { currentPGM = d.sceneName; syncOBSScenes(currentPGM, currentPVW); });
-      obs.on('CurrentPreviewSceneChanged', (d) => { currentPVW = d.sceneName; syncOBSScenes(currentPGM, currentPVW); });
-    }
+      ws = new WebSocket(url);
+      ws.onmessage = async (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.op === 0) {
+          const authObj = { rpcVersion: 1 };
+          if (msg.d.authentication && pass) {
+            const secret = await sha256B64(pass + msg.d.authentication.salt);
+            authObj.authentication = await sha256B64(secret + msg.d.authentication.challenge);
+          }
+          ws.send(JSON.stringify({ op: 1, d: authObj }));
+        } else if (msg.op === 2) {
+          const badge = document.getElementById('obsStatus');
+          badge.innerText = 'OBS: เชื่อมต่อแล้ว';
+          badge.classList.add('connected');
+          ws.send(JSON.stringify({ op: 6, d: { requestType: 'GetCurrentProgramScene', requestId: 'pgm' } }));
+          ws.send(JSON.stringify({ op: 6, d: { requestType: 'GetCurrentPreviewScene', requestId: 'pvw' } }));
+        } else if (msg.op === 7 && msg.d.requestStatus.result) {
+          if (msg.d.requestId === 'pgm') currentPGM = msg.d.responseData.currentProgramSceneName;
+          if (msg.d.requestId === 'pvw') currentPVW = msg.d.responseData.currentPreviewSceneName;
+          syncOBSScenes(currentPGM, currentPVW);
+        } else if (msg.op === 5) {
+          if (msg.d.eventType === 'CurrentProgramSceneChanged') syncOBSScenes(msg.d.eventData.sceneName, currentPVW);
+          if (msg.d.eventType === 'CurrentPreviewSceneChanged') syncOBSScenes(currentPGM, msg.d.eventData.sceneName);
+        }
+      };
+      ws.onerror = () => alert('เชื่อมต่อ OBS ไม่สำเร็จ กรุณาเช็กว่าเปิด WebSocket Server ในเมนู Tools แล้ว');
+    };
 
     function syncOBSScenes(pgmScene, pvwScene) {
       currentPGM = pgmScene; currentPVW = pvwScene;
       const updates = {};
       for (let i = 1; i <= camCount; i++) {
-        const mapped = (sceneMap[i] || '').trim();
-        updates[`tally/cameras/${i}/state`] = (mapped && mapped === pgmScene) ? 'PGM' : ((mapped && mapped === pvwScene) ? 'PVW' : 'STANDBY');
+        const m = (sceneMap[i] || '').trim();
+        updates[`tally/cameras/${i}/state`] = (m && m === pgmScene) ? 'PGM' : ((m && m === pvwScene) ? 'PVW' : 'STANDBY');
       }
       update(ref(db), updates);
     }
@@ -214,30 +208,23 @@
     window.openSettings = () => {
       document.getElementById('obsUrl').value = localStorage.getItem('tally_obsUrl') || 'ws://127.0.0.1:4455';
       document.getElementById('obsPass').value = localStorage.getItem('tally_obsPass') || '';
-      const list = document.getElementById('sceneMappingList');
-      list.innerHTML = '';
-      for (let i = 1; i <= camCount; i++) {
-        list.innerHTML += `<div class="flex-row" style="margin-bottom:6px; align-items:center;"><span style="width:70px;">CAM ${i}:</span><input type="text" id="mapInput_${i}" value="${sceneMap[i] || ''}" placeholder="ชื่อ Scene ใน OBS"></div>`;
-      }
+      const list = document.getElementById('sceneMappingList'); list.innerHTML = '';
+      for (let i = 1; i <= camCount; i++) list.innerHTML += `<div class="flex-row" style="margin-bottom:6px; align-items:center;"><span style="width:70px;">CAM ${i}:</span><input type="text" id="mapInput_${i}" value="${sceneMap[i] || ''}" placeholder="ชื่อ Scene ใน OBS"></div>`;
       document.getElementById('settingsModal').style.display = 'block';
     };
-
     window.saveMappings = () => {
       for (let i = 1; i <= camCount; i++) sceneMap[i] = document.getElementById(`mapInput_${i}`).value;
       localStorage.setItem('tally_sceneMap', JSON.stringify(sceneMap));
-      closeModal('settingsModal');
-      renderCameras();
+      closeModal('settingsModal'); renderCameras();
     };
-
     window.getCamUrl = (id) => `${window.location.href.substring(0, window.location.href.lastIndexOf('/'))}/cam.html?cam=${id}`;
     window.openCamWindow = (id) => window.open(getCamUrl(id), '_blank');
     window.showQR = (id) => {
       const url = getCamUrl(id);
       document.getElementById('qrTitle').innerText = `QR Code สำหรับ CAM ${id}`;
       document.getElementById('qrUrlText').value = url;
-      const qrDiv = document.getElementById('qrcode');
-      qrDiv.innerHTML = '';
-      new QRCode(qrDiv, { text: url, width: 200, height: 200 });
+      const qrDiv = document.getElementById('qrcode'); qrDiv.innerHTML = '';
+      if (window.QRCode) new QRCode(qrDiv, { text: url, width: 200, height: 200 });
       document.getElementById('qrModal').style.display = 'block';
     };
     window.closeModal = (id) => document.getElementById(id).style.display = 'none';
@@ -245,3 +232,4 @@
   </script>
 </body>
 </html>
+
